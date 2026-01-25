@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SUPERVISOR
+  INTERN
+}
+
+enum Status {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  memberships Membership[]
+  tracks      Track[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  hashedPassword String?
+  firstName      String
+  lastName       String
+  memberships    Membership[]
+  lastInvitedAt  DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  role           Role
+  status         Status       @default(PENDING)
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  intern         Intern?
+  supervisor     Supervisor?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([userId, organizationId])
+}
+
+model Track {
+  id             String            @id @default(cuid())
+  organizationId String
+  name           String
+  duration       Int
+  startDate      DateTime
+  endDate        DateTime
+  interns        Intern[]
+  supervisors    SupervisorTrack[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, name])
+}
+
+model Intern {
+  id           String     @id @default(cuid())
+  membershipId String     @unique
+  trackId      String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  track        Track      @relation(fields: [trackId], references: [id])
+}
+
+model Supervisor {
+  id           String            @id @default(cuid())
+  membershipId String            @unique
+  tracks       SupervisorTrack[]
+  membership   Membership        @relation(fields: [membershipId], references: [id])
+}
+
+model SupervisorTrack {
+  supervisorId String
+  trackId      String
+  supervisor   Supervisor @relation(fields: [supervisorId], references: [id])
+  track        Track      @relation(fields: [trackId], references: [id])
+
+  @@id([supervisorId, trackId])
+}
